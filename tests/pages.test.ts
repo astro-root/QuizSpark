@@ -59,3 +59,14 @@ test('Google ログインの URL は API_BASE を使う(VITE_API_URL 未設定�
   assert.match(s, /\$\{API_BASE\}\/auth\/google/)
   assert.doesNotMatch(s, /\$\{import\.meta\.env\.VITE_API_URL\}/)
 })
+
+test('マイページの各タブは絵文字を使わず、状態を読み上げに伝える', () => {
+  for (const f of ['ProfileTab', 'RecordsTab', 'QuestionHistoryTab', 'TitleSelectTab', 'GenreRadarTab'])
+    assert.equal([...read(`components/profile/${f}.tsx`).matchAll(EMOJI)].length, 0, f)
+  assert.match(read('components/profile/TitleSelectTab.tsx'), /role="radio" aria-checked/)
+  assert.match(read('components/profile/ProfileTab.tsx'), /aria-label=\{avatarUploading/)
+  assert.match(read('components/profile/RecordsTab.tsx'), /role="status"/)
+})
+test('戦績タブは標準の Record 型を隠していない(型エラーの回帰ガード)', () => {
+  assert.doesNotMatch(read('components/profile/RecordsTab.tsx'), /^\s*(interface|type)\s+Record\b/m)
+})

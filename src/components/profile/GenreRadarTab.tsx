@@ -15,8 +15,8 @@ export default function GenreRadarTab({ userId }: { userId?: string }) {
     apiFetch(url).then(r => r.ok ? r.json() : []).then(setStats).finally(() => setLoading(false))
   }, [userId])
 
-  if (loading) return <p style={{ color: 'var(--muted)', fontSize: 13, textAlign: 'center', padding: 24 }}>読み込み中...</p>
-  if (stats.every(s => s.total === 0)) return <p style={{ color: 'var(--muted)', fontSize: 13, textAlign: 'center', padding: 24 }}>対戦履歴がありません</p>
+  if (loading) return <p className="qt-empty" role="status">読み込み中...</p>
+  if (stats.every(s => s.total === 0)) return <p className="qt-empty">対戦履歴がありません</p>
 
   const rawData = GENRES.map(g => {
     const s = stats.find(x => x.genre === g)
@@ -28,8 +28,8 @@ export default function GenreRadarTab({ userId }: { userId?: string }) {
   ]
 
   return (
-    <div style={{ padding: '16px 0' }}>
-      <p style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'center', marginBottom: 12 }}>ジャンル別正答率</p>
+    <div className="qt-card">
+      <h2 style={{ textAlign: 'center' }}>ジャンル別正答率</h2>
       <ResponsiveContainer width="100%" height={280}>
         <RadarChart data={data}>
           <PolarGrid stroke="var(--border)" />
@@ -37,19 +37,19 @@ export default function GenreRadarTab({ userId }: { userId?: string }) {
           <Radar name="正答率" dataKey="正答率" stroke="var(--accent)" fill="var(--accent)" fillOpacity={0.3} />
           <Tooltip
             contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }}
-            formatter={(v: number, _: string, entry: any) => [`${v}% (${entry.payload['問題数']}問)`, '正答率']}
+            formatter={(v, _name, entry) => [`${v}% (${(entry.payload as { 問題数: number }).問題数}問)`, '正答率']}
           />
         </RadarChart>
       </ResponsiveContainer>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 12 }}>
+      <ul className="qt-genres" style={{ listStyle: 'none' }}>
         {rawData.map(d => (
-          <div key={d.genre} style={{ background: 'var(--surface2)', borderRadius: 8, padding: '6px 12px', fontSize: 12 }}>
+          <li key={d.genre} className="qt-genre">
             <span style={{ color: 'var(--muted)' }}>{d.genre}</span>
-            <span style={{ color: 'var(--accent)', fontWeight: 800, marginLeft: 6 }}>{d['正答率']}%</span>
-            <span style={{ color: 'var(--muted)', fontSize: 10, marginLeft: 4 }}>({d['問題数']}問)</span>
-          </div>
+            <b>{d['正答率']}%</b>
+            <small>({d['問題数']}問)</small>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   )
 }

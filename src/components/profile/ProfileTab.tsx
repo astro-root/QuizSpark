@@ -2,18 +2,16 @@ import { apiFetch } from '../../lib/api'
 import { useNavigate } from 'react-router-dom'
 import { useState, useRef } from 'react'
 import { useAuth } from '../../context/AuthContext'
-
-const lbl: React.CSSProperties = { fontSize:11, fontWeight:700, color:'var(--muted)', letterSpacing:1, textTransform:'uppercase', marginBottom:8 }
-const inp: React.CSSProperties = { width:'100%', padding:'13px 16px', background:'var(--surface2)', border:'1.5px solid var(--border)', borderRadius:10, fontSize:15, color:'var(--text)' }
+import { Avatar, Button, Icon } from '../ui'
 
 export default function ProfileTab() {
   const { user, updateProfile, updateAvatar, deleteAvatar, logout } = useAuth()
   const navigate = useNavigate()
-  const isAdmin = !!(user as any)?.isAdmin
+  const isAdmin = !!user?.isAdmin
   const avatarRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(user?.name ?? '')
-  const [bio, setBio] = useState((user as any)?.bio ?? '')
-  const [username, setUsername] = useState((user as any)?.username ?? '')
+  const [bio, setBio] = useState(user?.bio ?? '')
+  const [username, setUsername] = useState(user?.username ?? '')
   const [error, setError] = useState('')
   const [ok, setOk] = useState(false)
   const [avatarUploading, setAvatarUploading] = useState(false)
@@ -27,29 +25,16 @@ export default function ProfileTab() {
 
   if (!user) return null
   return (
-    <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-      <div style={{ position:'relative', alignSelf:'center', marginBottom:4 }} onClick={() => avatarRef.current?.click()}>
-        <div style={{ width:72, height:72, borderRadius:'50%', border:'3px solid var(--border)',
-          background:'var(--surface2)', display:'flex', alignItems:'center', justifyContent:'center',
-          fontSize:28, fontWeight:900, color:'var(--text)', overflow:'hidden', cursor:'pointer' }}>
-          {avatarUploading
-            ? <span style={{ fontSize:20 }}>⏳</span>
-            : user.avatarUrl
-              ? <img src={user.avatarUrl} style={{ width:72, height:72, objectFit:'cover' }} alt="" />
-              : user.name[0]}
-        </div>
-        <div style={{ position:'absolute', bottom:0, right:0, width:22, height:22, borderRadius:'50%',
-          background:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontSize:13, boxShadow:'0 1px 4px rgba(0,0,0,0.2)' }}>
-          📷
-        </div>
-      </div>
+    <div className="qt">
+      <button className="qt-avatar" aria-label={avatarUploading ? 'アップロード中' : 'アバター画像を変更'} onClick={() => avatarRef.current?.click()} disabled={avatarUploading}>
+        <Avatar name={user.name} src={user.avatarUrl} size={80} />
+        <span className="qt-avatar__cam"><Icon name={avatarUploading ? 'hourglass' : 'camera'} size={15} /></span>
+      </button>
       {user.avatarUrl && (
-        <button onClick={async () => { if (confirm('アバターを削除しますか？')) await deleteAvatar() }}
-          style={{ alignSelf:'center', background:'none', border:'none', color:'var(--muted)', fontSize:12, cursor:'pointer', marginTop:-8 }}>
-          🗑 アバターを削除
-        </button>
+        <Button variant="ghost" size="sm" icon="trash" style={{ alignSelf: 'center' }}
+          onClick={async () => { if (confirm('アバターを削除しますか？')) await deleteAvatar() }}>アバターを削除</Button>
       )}
-      <input ref={avatarRef} type="file" accept="image/*" style={{ display:'none' }}
+      <input ref={avatarRef} type="file" accept="image/*" hidden aria-hidden="true" tabIndex={-1}
         onChange={async e => {
           const file = e.target.files?.[0]; if (!file) return
           setAvatarUploading(true)
@@ -58,63 +43,42 @@ export default function ProfileTab() {
           e.target.value = ''
         }} />
 
-      <div style={{ background:'var(--surface)', borderRadius:16, padding:'20px', border:'1px solid var(--border)', display:'flex', flexDirection:'column', gap:14 }}>
-        <div>
-          <p style={lbl}>表示名</p>
-          <input value={name} onChange={e => setName(e.target.value)} style={inp} onKeyDown={e => e.key==='Enter' && saveProfile()} />
-        </div>
-        <div>
-          <p style={lbl}>ユーザーID</p>
-          <div style={{ display:'flex', alignItems:'center', background:'var(--surface2)', border:'1.5px solid var(--border)', borderRadius:10, overflow:'hidden' }}>
-            <span style={{ padding:'13px 12px', color:'var(--muted)', fontSize:16, borderRight:'1px solid var(--border)' }}>@</span>
-            <input value={username} onChange={e => setUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g,''))} placeholder="username"
-              style={{ ...inp, border:'none', borderRadius:0, background:'transparent' }} />
+      <div className="qt-card">
+        <div className="qt-form-grid">
+          <label className="qt-field">
+            <span>表示名</span>
+            <input className="qt-input" value={name} onChange={e => setName(e.target.value)} autoComplete="nickname" onKeyDown={e => e.key === 'Enter' && saveProfile()} />
+          </label>
+          <div className="qt-field">
+            <label htmlFor="pf-username"><span style={{ display: 'block', marginBottom: 8, fontSize: 11, fontWeight: 700, letterSpacing: 1, color: 'var(--muted)' }}>ユーザーID</span></label>
+            <div className="qt-at">
+              <span aria-hidden="true">@</span>
+              <input id="pf-username" className="qt-input" value={username} onChange={e => setUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g, ''))} placeholder="username" autoComplete="username" />
+            </div>
+            <p className="qt-hint" style={{ textAlign: 'left', marginTop: 4 }}>3〜20文字、英数字・アンダースコアのみ</p>
           </div>
-          <p style={{ fontSize:11, color:'var(--muted)', marginTop:4 }}>3〜20文字、英数字・アンダースコアのみ</p>
+          <label className="qt-field qt-field--wide">
+            <span>Bio</span>
+            <textarea className="qt-input" value={bio} onChange={e => setBio(e.target.value)} rows={3} placeholder="自己紹介を書こう" />
+          </label>
         </div>
-        <div>
-          <p style={lbl}>Bio</p>
-          <textarea value={bio} onChange={e => setBio(e.target.value)} rows={3} placeholder="自己紹介を書こう"
-            style={{ ...inp, resize:'vertical', fontFamily:'inherit', lineHeight:1.6 }} />
-        </div>
-        {error && <p style={{ color:'var(--wrong)', fontSize:13, padding:'8px 12px', background:'rgba(239,68,68,0.1)', borderRadius:8 }}>{error}</p>}
-        {ok && <p style={{ color:'var(--correct)', fontSize:13 }}>✓ 保存しました</p>}
-        <button onClick={saveProfile}
-          style={{ padding:'14px', borderRadius:12, fontSize:15, fontWeight:900, background:'linear-gradient(135deg,var(--accent),var(--accent2))', color:'#fff' }}>
-          保存する
-        </button>
+        {error && <p className="qt-msg qt-msg--ng" role="alert">{error}</p>}
+        {ok && <p className="qt-msg qt-msg--ok" role="status"><Icon name="check" size={16} />保存しました</p>}
+        <Button variant="primary" size="lg" block onClick={saveProfile}>保存する</Button>
       </div>
 
-      <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-        <div style={{ display:'flex', gap:8 }}>
-          <button onClick={() => navigate('/help')}
-            style={{ flex:1, padding:'13px', borderRadius:12, border:'1px solid var(--border)', background:'var(--surface2)', color:'var(--text)', fontSize:14, fontWeight:700, cursor:'pointer', textAlign:'center' }}>
-            ❓ ヘルプ
-          </button>
-          <button onClick={() => navigate('/contact')}
-            style={{ flex:1, padding:'13px', borderRadius:12, fontSize:14, fontWeight:700, background:'var(--surface2)', color:'var(--text)', border:'1px solid var(--border)', cursor:'pointer', textAlign:'center' }}>
-            📩 お問い合わせ
-          </button>
-        </div>
-        {isAdmin && (
-          <button onClick={() => navigate('/admin')}
-            style={{ width:'100%', padding:'13px', borderRadius:12, fontSize:13, fontWeight:700, background:'rgba(251,191,36,0.1)', color:'#f59e0b', border:'1px solid rgba(251,191,36,0.3)', cursor:'pointer', textAlign:'center' }}>
-            ⚙️ 管理者
-          </button>
-        )}
+      <div className="qt-actions">
+        <Button icon="help" onClick={() => navigate('/help')}>ヘルプ</Button>
+        <Button icon="mail" onClick={() => navigate('/contact')}>お問い合わせ</Button>
       </div>
-      <button onClick={logout}
-        style={{ padding:'14px', borderRadius:12, fontSize:14, fontWeight:700, background:'rgba(239,68,68,0.08)', color:'var(--wrong)', border:'1px solid rgba(239,68,68,0.2)' }}>
-        ログアウト
-      </button>
-      <button onClick={async () => {
+      {isAdmin && <Button icon="settings" block onClick={() => navigate('/admin')}>管理者</Button>}
+      <Button variant="danger" size="lg" block onClick={logout}>ログアウト</Button>
+      <Button variant="ghost" block onClick={async () => {
         if (!confirm('アカウントを削除しますか？\nこの操作は取り消せません。すべてのデータが削除されます。')) return
         if (!confirm('本当に削除しますか？')) return
         await apiFetch('/auth/account', { method: 'DELETE' })
         window.location.href = '/'
-      }} style={{ padding:'14px', borderRadius:12, fontSize:13, fontWeight:700, background:'none', color:'var(--muted)', border:'1px solid var(--border)' }}>
-        アカウントを削除する
-      </button>
+      }}>アカウントを削除する</Button>
     </div>
   )
 }
