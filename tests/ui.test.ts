@@ -6,7 +6,7 @@ import { EMOJI_TO_ICON, ICONS } from '../src/components/ui/iconPaths'
 
 const SRC = path.resolve(__dirname, '../src')
 // 絵文字・絵文字的な記号(装飾として使われているもの)。UI を SVG に統一するための検査用。
-const EMOJI = /[\u{1F300}-\u{1FAFF}\u{1F000}-\u{1F2FF}\u2600-\u27BF\u2B50\u23E9-\u23FF\u231A\u231B\u2190-\u2199\u25AA-\u25FE\u2139\u2122]\uFE0F?/gu
+const EMOJI = /[\u{1F300}-\u{1FAFF}\u{1F000}-\u{1F2FF}\u2600-\u27BF\u2B50\u23E9-\u23FF\u231A\u231B\u2190-\u2199\u25AA-\u25CA\u25CC-\u25EE\u25F0-\u25FE\u2139\u2122]\uFE0F?/gu
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -45,7 +45,7 @@ test('移行の網羅性: ソース内の絵文字がすべて対応表に載っ
 })
 
 // ラチェット: 絵文字は増やさない。ページを移行するたびに、この値を下げる(最終的に 0)。
-const EMOJI_BASELINE = Number(process.env.EMOJI_BASELINE ?? 0) || 120
+const EMOJI_BASELINE = Number(process.env.EMOJI_BASELINE ?? 0) || 74
 test(`絵文字の残数は ${EMOJI_BASELINE} 以下(移行が進むたびに下げる)`, () => {
   const found = emojiInSource()
   assert.ok(found.length <= EMOJI_BASELINE, `絵文字が増えています: ${found.length} > ${EMOJI_BASELINE}`)

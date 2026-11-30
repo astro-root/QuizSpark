@@ -1,12 +1,26 @@
 import { apiFetch } from '../../lib/api'
 import { useState, useEffect } from 'react'
+import { Button, Icon, ProgressBar } from '../ui'
 
 interface Stats { total: number; wins: number; winRate: number; totalCorrect: number; totalWrong: number }
-interface Record { id: string; result: string; ruleId: string; playerCount: number; isMatchmaking?: boolean; playedAt: string; correct: number; wrong: number }
+// 注意: 以前は、TypeScript 標準の Record と同じ名前の型を宣言していて、それが型エラーの原因だった
+interface BattleRow { id: string; result: string; ruleId: string; playerCount: number; isMatchmaking?: boolean; playedAt: string; correct: number; wrong: number }
+
+const RULE_NAMES: Record<string, string> = {
+  free: 'フリー', newyork: 'ニューヨーク', updown: 'アップダウン', by: 'BY', freeze: 'フリーズ',
+  swedish: 'スウェーデン', divide: 'ディバイド', lucky: 'ラッキー', rensei: '連勝', rengou: '連合', combo: 'コンボ',
+}
+
+/** ルール名。mon だけは名前自体に丸とバツの記号が含まれるので、文字ではなく SVG で描く。 */
+function RuleName({ ruleId, isMatchmaking }: { ruleId: string; isMatchmaking?: boolean }) {
+  if (isMatchmaking) return <>ランダムマッチ</>
+  if (ruleId === 'mon') return <span aria-label="mon">m<Icon name="circle" size={13} />n<Icon name="x" size={13} /></span>
+  return <>{RULE_NAMES[ruleId] ?? ruleId.toUpperCase()}</>
+}
 
 export default function RecordsTab() {
-  const [stats, setStats] = useState<Stats>({ total:0, wins:0, winRate:0, totalCorrect:0, totalWrong:0 })
-  const [records, setRecords] = useState<Record[]>([])
+  const [stats, setStats] = useState<Stats>({ total: 0, wins: 0, winRate: 0, totalCorrect: 0, totalWrong: 0 })
+  const [records, setRecords] = useState<BattleRow[]>([])
   const [loaded, setLoaded] = useState(false)
 
   useEffect(() => { fetchRecords() }, [])
@@ -17,76 +31,52 @@ export default function RecordsTab() {
     setLoaded(true)
   }
 
-  if (!loaded) return <p style={{ color:'var(--muted)', fontSize:13, textAlign:'center', padding:32 }}>読み込み中...</p>
+  if (!loaded) return <p className="qt-empty" role="status">読み込み中...</p>
+  const answered = stats.totalCorrect + stats.totalWrong
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', gap:12, width:'100%' }}>
-      <div style={{ background:'var(--surface)', borderRadius:16, padding:'20px', border:'1px solid var(--border)' }}>
-        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:12, marginBottom:16 }}>
-          {[
-            { label:'対戦数', value: stats.total, color:'var(--text)' },
-            { label:'勝利数', value: stats.wins, color:'var(--correct)' },
-            { label:'勝率', value: `${stats.winRate}%`, color:'var(--accent)' },
-          ].map(s => (
-            <div key={s.label} style={{ textAlign:'center' }}>
-              <p style={{ fontFamily:'Orbitron,sans-serif', fontSize:26, fontWeight:900, color:s.color }}>{s.value}</p>
-              <p style={{ fontSize:11, color:'var(--muted)', marginTop:4 }}>{s.label}</p>
-            </div>
-          ))}
+    <div className="qt">
+      <div className="qt-card">
+        <div className="qt-stats">
+          <div><b>{stats.total}</b><small>対戦数</small></div>
+          <div><b className="qt-win">{stats.wins}</b><small>勝利数</small></div>
+          <div><b style={{ color: 'var(--accent3)' }}>{stats.winRate}%</b><small>勝率</small></div>
         </div>
-        {(stats.totalCorrect + stats.totalWrong) > 0 && (
-          <div>
-            <div style={{ display:'flex', justifyContent:'space-between', fontSize:12, color:'var(--muted)', marginBottom:6 }}>
-              <span>{stats.totalCorrect}問正解</span>
-              <span>{stats.totalWrong}問誤答</span>
-            </div>
-            <div style={{ height:8, borderRadius:4, background:'var(--surface2)', overflow:'hidden' }}>
-              <div style={{ height:'100%', borderRadius:4,
-                width:`${Math.round(stats.totalCorrect/(stats.totalCorrect+stats.totalWrong)*100)}%`,
-                background:'linear-gradient(90deg,var(--correct),var(--accent))' }} />
-            </div>
-          </div>
+        {answered > 0 && (
+          <>
+            <div className="qt-bar"><span>{stats.totalCorrect}問正解</span><span>{stats.totalWrong}問誤答</span></div>
+            <ProgressBar value={(stats.totalCorrect / answered) * 100} label="正答率" />
+          </>
         )}
       </div>
 
-      <div style={{ background:'var(--surface)', borderRadius:14, padding:'16px', border:'1px solid var(--border)' }}>
-        <p style={{ fontWeight:800, fontSize:14, marginBottom:12 }}>対戦履歴</p>
-        <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+      <div className="qt-card">
+        <h2>対戦履歴</h2>
+        <ul className="qt-list">
           {records.map(r => (
-            <div key={r.id} style={{ display:'flex', alignItems:'center', gap:12, padding:'10px 12px',
-              background:'var(--surface2)', borderRadius:10 }}>
-              <span style={{ fontSize:20, width:28, textAlign:'center' }}>
-                {r.result==='WIN' ? '🥇' : r.result==='LOSE' ? '💀' : '🎮'}
+            <li key={r.id} className={`qt-row${r.result === 'WIN' ? ' qt-row--win' : r.result === 'LOSE' ? ' qt-row--lose' : ''}`}>
+              <span className="qt-row__icon">
+                <Icon name={r.result === 'WIN' ? 'medal' : r.result === 'LOSE' ? 'skull' : 'gamepad'} size={22} />
               </span>
-              <div style={{ flex:1 }}>
-                <p style={{ fontSize:13, fontWeight:700 }}>
-                  {r.isMatchmaking ? 'ランダムマッチ' : (({'mon':'m○n×','free':'フリー','newyork':'ニューヨーク','updown':'アップダウン','by':'BY','freeze':'フリーズ','swedish':'スウェーデン','divide':'ディバイド','lucky':'ラッキー','rensei':'連勝','rengou':'連合','combo':'コンボ'} as Record<string,string>)[r.ruleId] ?? r.ruleId.toUpperCase())}
-                </p>
-                <p style={{ fontSize:11, color:'var(--muted)' }}>
-                  {r.playerCount}人 · {new Date(r.playedAt).toLocaleDateString('ja-JP')}
-                </p>
+              <div className="qt-row__main">
+                <b><RuleName ruleId={r.ruleId} isMatchmaking={r.isMatchmaking} /></b>
+                <small>{r.playerCount}人 · {new Date(r.playedAt).toLocaleDateString('ja-JP')}</small>
               </div>
-              <div style={{ textAlign:'right' }}>
-                <p style={{ fontSize:12, fontWeight:700,
-                  color:r.result==='WIN'?'var(--correct)':r.result==='LOSE'?'var(--wrong)':'var(--muted)' }}>
-                  {r.result==='WIN'?'勝利':r.result==='LOSE'?'失格':'終了'}
-                </p>
-                <p style={{ fontSize:11, color:'var(--muted)' }}>{r.correct}◯ {r.wrong}×</p>
+              <div className="qt-row__side">
+                <b className={r.result === 'WIN' ? 'qt-win' : r.result === 'LOSE' ? 'qt-lose' : ''}>{r.result === 'WIN' ? '勝利' : r.result === 'LOSE' ? '失格' : '終了'}</b>
+                <small><span className="qs-sr">正解</span>{r.correct}<Icon name="circle" size={11} /> <span className="qs-sr">誤答</span>{r.wrong}<Icon name="x" size={11} /></small>
               </div>
-            </div>
+            </li>
           ))}
-          {records.length === 0 && <p style={{ color:'var(--muted)', fontSize:13, textAlign:'center', padding:16 }}>対戦履歴がありません</p>}
-        </div>
+          {records.length === 0 && <li className="qt-empty">対戦履歴がありません</li>}
+        </ul>
       </div>
 
-      <button onClick={async () => {
+      <Button variant="danger" size="lg" block onClick={async () => {
         if (!confirm('戦績をすべてリセットしますか？この操作は取り消せません')) return
         await apiFetch('/api/records/me', { method: 'DELETE' })
         fetchRecords()
-      }} style={{ padding:'13px', borderRadius:12, fontSize:13, fontWeight:700,
-        background:'rgba(239,68,68,0.08)', color:'var(--wrong)', border:'1px solid rgba(239,68,68,0.2)' }}>
-        戦績をリセット
-      </button>
+      }}>戦績をリセット</Button>
     </div>
   )
 }

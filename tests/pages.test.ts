@@ -7,7 +7,7 @@ import { ICONS } from '../src/components/ui/iconPaths'
 
 const SRC = path.resolve(__dirname, '../src')
 const read = (f: string) => fs.readFileSync(path.join(SRC, f), 'utf8')
-const EMOJI = /[\u{1F300}-\u{1FAFF}\u{1F000}-\u{1F2FF}\u2600-\u27BF\u2B50\u23E9-\u23FF\u231A\u231B\u2190-\u2199\u25AA-\u25FE\u2139\u2122]/gu
+const EMOJI = /[\u{1F300}-\u{1FAFF}\u{1F000}-\u{1F2FF}\u2600-\u27BF\u2B50\u23E9-\u23FF\u231A\u231B\u2190-\u2199\u25AA-\u25CA\u25CC-\u25EE\u25F0-\u25FE\u2139\u2122]/gu
 
 test('ランク帯: 基準値・名称がサーバー(getRankLabel)の定義と一致する', () => {
   const server = fs.readFileSync(path.resolve(__dirname, '../server/routes/ranking.ts'), 'utf8')
@@ -58,4 +58,15 @@ test('Google ログインの URL は API_BASE を使う(VITE_API_URL 未設定�
   const s = read('context/AuthContext.tsx')
   assert.match(s, /\$\{API_BASE\}\/auth\/google/)
   assert.doesNotMatch(s, /\$\{import\.meta\.env\.VITE_API_URL\}/)
+})
+
+test('マイページの各タブは絵文字を使わず、状態を読み上げに伝える', () => {
+  for (const f of ['ProfileTab', 'RecordsTab', 'QuestionHistoryTab', 'TitleSelectTab', 'GenreRadarTab'])
+    assert.equal([...read(`components/profile/${f}.tsx`).matchAll(EMOJI)].length, 0, f)
+  assert.match(read('components/profile/TitleSelectTab.tsx'), /role="radio" aria-checked/)
+  assert.match(read('components/profile/ProfileTab.tsx'), /aria-label=\{avatarUploading/)
+  assert.match(read('components/profile/RecordsTab.tsx'), /role="status"/)
+})
+test('戦績タブは標準の Record 型を隠していない(型エラーの回帰ガード)', () => {
+  assert.doesNotMatch(read('components/profile/RecordsTab.tsx'), /^\s*(interface|type)\s+Record\b/m)
 })
