@@ -1,8 +1,9 @@
 import { getTitleById } from '../lib/titles'
 import { bandForRate } from '../lib/rank'
 import { apiFetch } from '../lib/api'
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useSocketContext } from '../context/SocketContext'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import MatchmakingModal from '../components/MatchmakingModal'
@@ -26,6 +27,10 @@ export default function HomePage() {
   const { user, loading: authLoading, loginWithPassword, loginWithGoogle, register } = useAuth()
   const { theme, toggle: toggleTheme } = useTheme()
   const navigate = useNavigate()
+  const { joinRoom } = useSocketContext()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [joinError, setJoinError] = useState('')
+  const joinHandled = useRef(false)
 
   useEffect(() => {
     apiFetch('/api/announcements').then(r => r.ok ? r.json() : []).then(setAnnouncements).catch(() => {})
@@ -45,6 +50,21 @@ export default function HomePage() {
     if (!authLoading && !user) setShowAuth(true)
     if (!authLoading && user) setShowAuth(false)
   }, [authLoading, user])
+
+  // 共有リンク(/?join=ルームID)から開いたら、ログイン後にそのルームへ入る。
+  // 以前は、ロビーが「?join=」付きのURLを共有しているのに、受け取る側で処理するコードが無く、リンクが機能していなかった。
+  const joinParam = searchParams.get('join')
+  useEffect(() => {
+    if (!joinParam || !user || joinHandled.current) return
+    joinHandled.current = true
+    const id = joinParam.trim().toUpperCase()
+    setSearchParams({}, { replace: true })
+    if (!/^[A-Z0-9]{4,12}$/.test(id)) { setJoinError('ルームIDの形式が正しくありません'); return }
+    joinRoom(id, user.name).then(err => {
+      if (err) setJoinError(err)
+      else navigate('/room/' + id)
+    })
+  }, [joinParam, user])
 
   async function handleAuth() {
     if (!authEmail.trim()) { setAuthError('メールアドレスを入力してください'); return }
@@ -187,6 +207,8 @@ export default function HomePage() {
           </div>
         </div>
       )}
+
+      {joinError && <div className="qs-toast" role="alert" onClick={() => setJoinError('')}><Icon name="alert" size={16} />{joinError}</div>}
 
       {showMatchmaking && <MatchmakingModal onClose={() => setShowMatchmaking(false)} />}
     </div>

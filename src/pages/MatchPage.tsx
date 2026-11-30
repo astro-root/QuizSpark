@@ -4,12 +4,13 @@ import { useNavigate } from 'react-router-dom'
 import { useSocketContext } from '../context/SocketContext'
 import { useAuth } from '../context/AuthContext'
 import MatchmakingModal from '../components/MatchmakingModal'
+import { Button, Card, Icon } from '../components/ui'
 
 export default function MatchPage() {
   const { createRoom, joinRoom, connected } = useSocketContext()
   const { user } = useAuth()
   const navigate = useNavigate()
-  const [tab, setTab] = useState<'create'|'join'>('create')
+  const [tab, setTab] = useState<'create' | 'join'>('create')
   const [name, setName] = useState(user?.name ?? '')
   const [roomId, setRoomId] = useState('')
   const [loading, setLoading] = useState(false)
@@ -31,76 +32,48 @@ export default function MatchPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', flexDirection: 'column', paddingBottom: 80 }}>
+    <div className="page">
       <AppHeader title="対戦" />
-
-      <div style={{ flex: 1, padding: '20px 20px', display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 480, width: '100%', margin: '0 auto' }}>
-
-        {/* ランダムマッチ */}
-        <button onClick={() => setShowMatchmaking(true)}
-          style={{ width: '100%', padding: '22px', borderRadius: 18, fontSize: 18, fontWeight: 900,
-            background: 'linear-gradient(135deg,#7c3aed,#a855f7)', color: '#fff',
-            boxShadow: '0 6px 24px rgba(124,58,237,0.4)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-          <span style={{ fontSize: 28 }}>🎲</span>
-          <div style={{ textAlign: 'left' }}>
-            <p style={{ fontSize: 18, fontWeight: 900 }}>ランダムマッチ</p>
-            <p style={{ fontSize: 12, fontWeight: 400, opacity: 0.85, marginTop: 2 }}>5◯2× · 30問 · 自動マッチング</p>
-          </div>
+      <main className="qf">
+        <button className="qf-cta qf-cta--random" onClick={() => setShowMatchmaking(true)}>
+          <Icon name="dice" size={30} />
+          <span><b>ランダムマッチ</b><small>5○2× · 30問 · 自動マッチング</small></span>
         </button>
 
-        {/* フリーマッチ */}
-        <div style={{ background: 'var(--surface)', borderRadius: 18, padding: '20px', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <p style={{ fontWeight: 900, fontSize: 16 }}>🏠 フリーマッチ</p>
+        <Card className="qf-card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <h2 style={{ marginBottom: 0 }}><Icon name="home" size={18} />フリーマッチ</h2>
 
-          <div>
-            <p style={lbl}>ニックネーム</p>
-            <input value={name} onChange={e => setName(e.target.value)} maxLength={12} placeholder="名前を入力"
-              style={inp} onKeyDown={e => e.key === 'Enter' && (tab === 'create' ? handleCreate() : handleJoin())} />
-          </div>
+          <label className="qf-field">
+            <span>ニックネーム</span>
+            <input className="qf-input" value={name} onChange={e => setName(e.target.value)} maxLength={12} placeholder="名前を入力" autoComplete="nickname"
+              onKeyDown={e => e.key === 'Enter' && (tab === 'create' ? handleCreate() : handleJoin())} />
+          </label>
 
-          <div style={{ display: 'flex', background: 'var(--surface2)', borderRadius: 12, padding: 4, gap: 4 }}>
-            {(['create', 'join'] as const).map(t => (
-              <button key={t} onClick={() => { setTab(t); setError('') }}
-                style={{ flex: 1, padding: '11px', borderRadius: 9, fontSize: 14, fontWeight: 700,
-                  background: tab === t ? (t === 'create' ? 'var(--accent)' : 'var(--buzz)') : 'transparent',
-                  color: tab === t ? '#fff' : 'var(--muted)' }}>
-                {t === 'create' ? '+ ルーム作成' : '→ ルーム参加'}
-              </button>
-            ))}
+          <div className="qf-tabs" role="tablist" aria-label="ルームの作成と参加">
+            <button role="tab" data-tab="create" aria-selected={tab === 'create'} onClick={() => { setTab('create'); setError('') }}><Icon name="plus" size={16} />ルーム作成</button>
+            <button role="tab" data-tab="join" aria-selected={tab === 'join'} onClick={() => { setTab('join'); setError('') }}><Icon name="arrow-right" size={16} />ルーム参加</button>
           </div>
 
           {tab === 'join' && (
-            <div>
-              <p style={lbl}>ルームID</p>
-              <input value={roomId} onChange={e => setRoomId(e.target.value.toUpperCase())} maxLength={6}
-                placeholder="XXXXXX"
-                style={{ ...inp, fontFamily: 'Orbitron,sans-serif', letterSpacing: 10, textAlign: 'center', fontSize: 26, fontWeight: 900 }}
+            <label className="qf-field">
+              <span>ルームID</span>
+              <input className="qf-input qf-input--code" value={roomId} onChange={e => setRoomId(e.target.value.toUpperCase())} maxLength={6} placeholder="XXXXXX" autoCapitalize="characters" autoComplete="off"
                 onKeyDown={e => e.key === 'Enter' && handleJoin()} />
-              <p style={{ fontSize: 11, color: 'var(--muted)', marginTop: 5 }}>※ 0・O・1・I・L は使用していません</p>
-            </div>
+              <p className="qt-hint" style={{ textAlign: 'left', marginTop: 6 }}>0・O・1・I・L は使用していません</p>
+            </label>
           )}
 
-          {error && (
-            <p style={{ color: 'var(--wrong)', fontSize: 13, padding: '8px 12px', background: 'rgba(239,68,68,0.1)', borderRadius: 8 }}>{error}</p>
-          )}
+          {error && <p className="qt-msg qt-msg--ng" role="alert" style={{ marginBottom: 0 }}>{error}</p>}
 
-          <button disabled={loading || !connected} onClick={tab === 'create' ? handleCreate : handleJoin}
-            style={{ padding: '16px', borderRadius: 14, fontSize: 16, fontWeight: 900,
-              background: tab === 'create'
-                ? 'linear-gradient(135deg,var(--accent),var(--accent2))'
-                : 'linear-gradient(135deg,var(--buzz),var(--buzz2))',
-              color: '#fff', opacity: loading || !connected ? 0.5 : 1,
-              boxShadow: '0 4px 16px rgba(56,189,248,0.3)' }}>
-            {tab === 'create' ? '⚡ ルームを作成' : '→ 入室する'}
-          </button>
-        </div>
-      </div>
+          <Button variant={tab === 'create' ? 'primary' : 'buzz'} size="lg" block disabled={loading || !connected}
+            icon={tab === 'create' ? 'zap' : 'arrow-right'} onClick={tab === 'create' ? handleCreate : handleJoin}>
+            {tab === 'create' ? 'ルームを作成' : '入室する'}
+          </Button>
+          {!connected && <p className="qt-hint" role="status">サーバーに接続中です...</p>}
+        </Card>
+      </main>
 
       {showMatchmaking && <MatchmakingModal onClose={() => setShowMatchmaking(false)} />}
     </div>
   )
 }
-
-const lbl: React.CSSProperties = { fontSize: 11, fontWeight: 700, color: 'var(--muted)', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }
-const inp: React.CSSProperties = { width: '100%', padding: '13px 16px', background: 'var(--surface2)', border: '1.5px solid var(--border)', borderRadius: 10, fontSize: 16, color: 'var(--text)' }
